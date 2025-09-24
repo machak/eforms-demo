@@ -1,0 +1,98 @@
+#*
+  Copyright 2012-2025 Bloomreach
+
+*#
+#* @vtlvariable name="form" type="com.onehippo.cms7.eforms.hst.model.Form" *#
+#* @vtlvariable name="paragraph" type="java.lang.String" *#
+#* @vtlvariable name="includeFieldData" type="java.lang.Boolean" *#
+
+#macro(getRadioGroupValue $field)
+#* @vtlvariable name="field" type="com.onehippo.cms7.eforms.hst.model.AbstractField" *#
+    #foreach($key in $field.multiValues.keySet())
+        #if ($key == $field.label)
+            #set ($collection = $field.multiValues.get($key))
+            #if ($collection && $collection[0])
+                #if ($field.getDisplayValue($collection[0]))
+$field.getDisplayValue($collection[0])
+                #else
+$collection[0]
+                #end
+            #end
+        #end
+    #end
+#end
+
+#macro(displayField $field, $ancestor)
+#* @vtlvariable name="field" type="com.onehippo.cms7.eforms.hst.model.AbstractField" *#
+    #if (!$ancestor.conditional || $form.checkCondition($ancestor))
+        #if (!$field.conditional || $form.checkCondition($field))
+            #if ($field.isMultiple())
+                #if ($field.type=="checkboxgroup")
+$field.labelOrName:##
+                    #foreach($checkedValue in $field.multiValues.get($field.label))
+                        #if ($field.getDisplayValue($checkedValue))
+$field.getDisplayValue($checkedValue);##
+                        #else
+$checkedValue;##
+                        #end
+                    #end
+
+                #else
+$field.labelOrName:
+                    #set($multiValues = $field.multiValues)
+                    #foreach($key in $multiValues.keySet())
+-$key:##
+                        #foreach($value in $multiValues.get($key))
+                            #if ($field.getDisplayValue($value))
+$field.getDisplayValue($value);##
+                            #else
+$value;##
+                            #end
+
+                        #end
+                    #end
+                #end
+            #else
+$field.labelOrName:##
+                #if ($field.type=='radiogroup')
+#getRadioGroupValue($field)
+                #else
+                    #if ($field.value)
+                        #if ($field.getDisplayValue($field.value))
+$field.getDisplayValue($field.value)
+                        #else
+$field.value
+                        #end
+                    #end
+                #end
+            #end
+        #end
+    #end
+#end
+
+#if ($form.title)
+$form.title
+#elseif($form.displayName)
+$form.displayName
+#end
+
+#if ($paragraph)
+$paragraph
+#end
+
+#if ($includeFieldData)
+    #foreach ($page in $form.pages)
+        #foreach ($field in $page.fields)
+            #if ($field.type == 'fieldgroup')
+                #if (!$field.conditional || $form.checkCondition($field))
+                    $field.labelOrName:
+                    #foreach ($groupField in $field.fields)
+                        #displayField($groupField, $field)
+                    #end
+                #end
+            #else
+                #displayField($field, $page)
+            #end
+        #end
+    #end
+#end
